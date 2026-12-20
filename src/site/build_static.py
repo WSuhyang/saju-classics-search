@@ -25,7 +25,7 @@ from query import IDX, norm, spaced, TERM, SYNONYMS, HAN_ANY  # noqa: E402
 HERE = Path(__file__).resolve().parent
 CFG = json.loads((HERE / "site_config.json").read_text(encoding="utf-8"))
 SHARDS = 32
-SEGS_PER_FILE = 4000
+SEGS_PER_FILE = 1000
 KO = re.compile(r"[\uac00-\ud7af]{2,}")
 
 
@@ -146,7 +146,8 @@ def main():
     (out / "segs" / "manifest.json").write_text(json.dumps({"ranges": ranges, "n": n}, ensure_ascii=False), encoding="utf-8")
     shards = [dict() for _ in range(SHARDS)]
     for t, ids in post.items():
-        shards[shard_of(t)][t] = ids
+        ids.sort()
+        shards[shard_of(t)][t] = [ids[0]] + [ids[i] - ids[i - 1] for i in range(1, len(ids))]   # 델타 부호화(전송량 절반)
     for k, sh in enumerate(shards):
         (out / "idx" / f"{k}.json").write_text(json.dumps(sh, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # 정적 에셋

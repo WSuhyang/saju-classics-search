@@ -39,7 +39,9 @@ function tokensFor(alt) {
 }
 async function postings(token) {
   const sh = await getJSON(`idx/${fnv(token)}.json`);
-  return sh[token] || [];
+  const d = sh[token]; if (!d) return [];
+  const out = [d[0]]; for (let i = 1; i < d.length; i++) out.push(out[i - 1] + d[i]);   // 델타 복원
+  return out;
 }
 function intersect(a, b) { const s = new Set(a); return b.filter(x => s.has(x)); }
 function unionAll(lists) { const s = new Set(); lists.forEach(l => l.forEach(x => s.add(x))); return [...s]; }
@@ -96,13 +98,13 @@ async function run() {
     filtered.push(id);
   }
   state.total = filtered.length; state.cands = filtered.slice(0, 400);
-  // 가벼운 순위: 번역문에 질의 어절이 그대로 들어간 것 우선, 원문이 짧은(용어 중심) 구절 우선
+  // 가벼운 순위(상위 60건만 구절 파일을 읽음 — 전송량 한계): 번역문에 질의 어절이 그대로 들어간 것 우선, 원문이 짧은(용어 중심) 구절 우선
   if (state.cands.length) {
     const words = state.q.split(/\s+/).filter(Boolean);
-    const probe = state.cands.slice(0, 400); const segs = await segsFor(probe);
+    const probe = state.cands.slice(0, 60); const segs = await segsFor(probe);
     const kw = words.filter(w => /[\uac00-\ud7af]/.test(w));
     probe.sort((a, b) => { const sa = segs.get(a), sb = segs.get(b); if (!sa || !sb) return 0; const ra = kw.some(k => sa[5].includes(k)) ? 1 : 0, rb = kw.some(k => sb[5].includes(k)) ? 1 : 0; if (ra !== rb) return rb - ra; return sa[4].length - sb[4].length; });
-    state.cands = probe;
+    state.cands = probe.concat(state.cands.slice(60));
   }
   await renderPage();
 }
