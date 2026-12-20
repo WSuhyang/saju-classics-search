@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사주고전 검색</title>
+<meta name="description" content="사주명리·자미두수·육효 고전 27권의 원문과 한국어 번역을 통합 검색 — 시대별·책별. 퍼블릭 도메인 원문, AI 초안 번역(+검수).">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1><span id="title">사주고전 검색</span><small id="subtitle"></small></h1>
+    <form class="searchbar" id="form" onsubmit="return go()">
+      <input id="q" type="search" placeholder="용어·구절 검색 — 예: 양인, 用神, 七杀, 편관, 공망" autocomplete="off" autofocus>
+      <button type="submit">검색</button>
+    </form>
+    <div class="filters">
+      <select id="field" onchange="onField()"><option value="">분야: 전체</option></select>
+      <select id="era" onchange="go()"><option value="">시대: 전체</option></select>
+      <select id="book" onchange="go()"><option value="">책: 전체</option></select>
+      <select id="topic" onchange="go()"><option value="">주제: 전체</option></select>
+      <button type="button" class="chip" id="browseBtn" onclick="toggleBrowse()">책 둘러보기</button>
+      <button type="button" class="chip" id="shareBtn" onclick="share()">공유 링크</button>
+      <span id="stat" class="hint progress"></span>
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+</header>
+<main class="wrap">
+  <section><div id="results"></div></section>
+  <aside><div id="side"></div></aside>
+</main>
+<footer class="wrap" id="footer"></footer>
+<script src="app.js"></script>
+</body>
+</html>

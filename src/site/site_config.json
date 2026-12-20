@@ -1,0 +1,7 @@
+{
+  "title": "사주고전 검색",
+  "subtitle": "명리·자미두수·육효 고전 원문·번역 통합 검색",
+  "port": 8765,
+  "report_email": "suhyang730@gmail.com",
+  "allow_local_paths": true
+}
