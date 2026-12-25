@@ -84,8 +84,11 @@ def main():
                 static=True, shards=SHARDS, segs_per_file=SEGS_PER_FILE)
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     books = defaultdict(list)
+    import book_info
     for r in con.execute("SELECT * FROM books ORDER BY field, era, book_ko"):
-        books[r["field_ko"]].append(dict(r))
+        d = dict(r); info = book_info.get(r["slug"])
+        d.update(importance=info["importance"], focus=info["focus"], desc=info["desc"])
+        books[r["field_ko"]].append(d)
     (out / "books.json").write_text(json.dumps(books, ensure_ascii=False), encoding="utf-8")
     shutil.copy(IDX / "terms.json", out / "terms.json")
     export_normalizers(out)

@@ -1,5 +1,4 @@
-:root{--bg:#faf8f3;--card:#ffffff;--fg:#1f1e1b;--muted:#6e6b63;--border:#e6e1d6;--accent:#8a5a2b;--accent-soft:#f4ead9;--han:#2a2824;--badge:#eef3ee;--badge-fg:#2f5d3a;--warn:#fff4e5;--warn-fg:#8a4b00;--radius:12px;--serif:"Noto Serif KR","Noto Serif CJK TC","Source Han Serif K","Batang",serif}
-@media (prefers-color-scheme: dark){:root{--bg:#141519;--card:#1c1e23;--fg:#e9e7e2;--muted:#9c9a91;--border:#2c2f36;--accent:#d9a066;--accent-soft:#2a241d;--han:#f1efe9;--badge:#1f2a22;--badge-fg:#9fd1a8;--warn:#2e2416;--warn-fg:#f0c27b}}
+:root{--bg:#ffffff;--card:#ffffff;--fg:#1f1e1b;--muted:#6e6b63;--border:#e6e1d6;--accent:#8a5a2b;--accent-soft:#f6ecdc;--han:#2a2824;--badge:#eef3ee;--badge-fg:#2f5d3a;--warn:#fff4e5;--warn-fg:#8a4b00;--radius:12px;--serif:"Noto Serif KR","Noto Serif CJK TC","Source Han Serif K","Batang",serif;color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.7 "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
 a{color:var(--accent);text-decoration:none}
@@ -94,4 +93,15 @@ h2.sec{font-size:17px;margin:26px 0 10px;padding-bottom:6px;border-bottom:1px so
 .crumb a{color:var(--muted)} .crumb a:hover{color:var(--accent)}
 footer{color:var(--muted);font-size:12.5px;margin:30px 0 40px;border-top:1px solid var(--border);padding-top:12px}
 .big{font-size:20px}
+.stars{color:var(--accent);letter-spacing:1px;font-size:14px;white-space:nowrap}
+.stars.big{font-size:18px;margin-right:6px}
+.binfo{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius);padding:10px 14px;margin:0 0 14px;max-width:860px}
+.binfo .imp{font-size:14px}
+.binfo .focus{margin-top:4px;font-size:13.5px;color:var(--muted)}
+.binfo .desc{margin:6px 0 0;font-size:14.5px;line-height:1.7}
+.badge.focus{background:var(--accent-soft);color:var(--accent);margin:0 4px 4px 0}
+.expand{border-left:3px solid var(--accent);padding:6px 0 6px 14px;margin:-4px 0 12px}
+.expand .xhead{display:flex;gap:10px;align-items:center;padding:4px 0 8px;font-size:14px}
+.expand .pair{background:var(--bg);box-shadow:none}
+.expand .pair .src{font-size:16px}
 @media (max-width:700px){.pair{grid-template-columns:22px 1fr}.pair .src{font-size:17px}}
