@@ -3,34 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>사주고전 검색</title>
-<meta name="description" content="사주명리·자미두수·육효 고전 27권의 원문과 한국어 번역을 통합 검색 — 시대별·책별. 퍼블릭 도메인 원문, AI 초안 번역(+검수).">
+<title>사주고전 아카이브 — 원문과 해석</title>
+<meta name="description" content="사주명리·자미두수·육효 고전 27권의 원문과 한국어 해석을 카테고리·주제·시대별로 읽고 검색하는 공부용 아카이브. 퍼블릭 도메인 원문, AI 초안 번역+검수.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
+<header class="top">
   <div class="wrap">
-    <h1><span id="title">사주고전 검색</span><small id="subtitle"></small></h1>
-    <form class="searchbar" id="form" onsubmit="return go()">
-      <input id="q" type="search" placeholder="용어·구절 검색 — 예: 양인, 用神, 七杀, 편관, 공망" autocomplete="off" autofocus>
+    <div class="brand"><h1><a href="#home">사주고전 아카이브</a></h1><span class="sub" id="subtitle">원문과 해석을 카테고리·주제·시대별로</span><span class="hint" id="stat" style="margin-left:auto"></span></div>
+    <form class="searchbar" id="form" onsubmit="return goSearch()">
+      <input id="q" type="search" placeholder="검색 — 양인 · 羊刃 · 七杀 · 겁재 · 공망  (한글·한자·간체 모두 됨)" autocomplete="off">
       <button type="submit">검색</button>
     </form>
-    <div class="filters">
+    <nav class="tabs" id="tabs">
+      <a href="#home" data-v="home">홈</a>
+      <a href="#field/saju" data-v="field/saju">사주명리</a>
+      <a href="#field/zimei-doushu" data-v="field/zimei-doushu">자미두수</a>
+      <a href="#field/liuyao" data-v="field/liuyao">육효</a>
+      <a href="#topics" data-v="topics">주제</a>
+      <a href="#eras" data-v="eras">시대</a>
+    </nav>
+    <div class="filters" id="filters" style="display:none">
       <select id="field" onchange="onField()"><option value="">분야: 전체</option></select>
-      <select id="era" onchange="go()"><option value="">시대: 전체</option></select>
-      <select id="book" onchange="go()"><option value="">책: 전체</option></select>
-      <select id="topic" onchange="go()"><option value="">주제: 전체</option></select>
-      <button type="button" class="chip" id="browseBtn" onclick="toggleBrowse()">책 둘러보기</button>
-      <button type="button" class="chip" id="shareBtn" onclick="share()">공유 링크</button>
-      <span id="stat" class="hint progress"></span>
+      <select id="era" onchange="runSearch()"><option value="">시대: 전체</option></select>
+      <select id="book" onchange="runSearch()"><option value="">책: 전체</option></select>
+      <select id="topic" onchange="runSearch()"><option value="">주제: 전체</option></select>
+      <span class="hint" id="shareBtn" style="cursor:pointer" onclick="share()">공유 링크 복사</span>
     </div>
-    <div class="hint" id="hint"></div>
   </div>
 </header>
-<main class="wrap">
-  <section><div id="results"></div></section>
-  <aside><div id="side"></div></aside>
-</main>
+<main class="wrap"><div id="view"></div></main>
 <footer class="wrap" id="footer"></footer>
 <script src="app.js"></script>
 </body>

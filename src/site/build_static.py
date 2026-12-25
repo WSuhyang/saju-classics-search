@@ -80,6 +80,7 @@ def main():
     meta.update(title=CFG["title"], subtitle=CFG["subtitle"], report_email=CFG.get("report_email", ""),
                 eras=sorted({r[0] for r in con.execute("SELECT DISTINCT era FROM books") if r[0]}),
                 topics=[{"id": t["id"], "label": t["label"], "field": t["field"]} for t in topics],
+                repo="WSuhyang/saju-classics-search",
                 static=True, shards=SHARDS, segs_per_file=SEGS_PER_FILE)
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     books = defaultdict(list)
@@ -120,7 +121,7 @@ def main():
             flush(); part += 1
         if lo is None or not buf:
             lo = r["id"]
-        buf.append([r["id"], r["chunk"], r["seg"], r["status"], r["src"], r["trans"], r["note"] or ""])
+        buf.append([r["id"], r["chunk"], r["seg"], r["status"], r["src"], r["trans"], r["note"] or "", [t for t in (r["topics"] or "").split(",") if t]])
         i = r["id"]
         h = r["src_norm"] or ""
         toks = set()
