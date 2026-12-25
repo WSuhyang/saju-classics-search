@@ -90,6 +90,15 @@ def main():
         d.update(importance=info["importance"], focus=info["focus"], desc=info["desc"])
         books[r["field_ko"]].append(d)
     (out / "books.json").write_text(json.dumps(books, ensure_ascii=False), encoding="utf-8")
+    titles = json.loads((IDX / "section_titles.json").read_text(encoding="utf-8")) if (IDX / "section_titles.json").exists() else {}
+    authors_ko = json.loads((IDX / "authors_ko.json").read_text(encoding="utf-8")) if (IDX / "authors_ko.json").exists() else {}
+    for v in books.values():
+        for b in v:
+            if b.get("author") in authors_ko:
+                b["author_ko"] = authors_ko[b["author"]]
+    (out / "books.json").write_text(json.dumps(books, ensure_ascii=False), encoding="utf-8")
+    (out / "titles.json").write_text(json.dumps(titles, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    meta["titles_translated"] = len(titles)
     shutil.copy(IDX / "terms.json", out / "terms.json")
     export_normalizers(out)
     syn = sorted({w for g in SYNONYMS for w in g})
@@ -98,7 +107,7 @@ def main():
     # 절 목록
     for slug in {r["slug"] for r in con.execute("SELECT slug FROM books")}:
         rows = con.execute("SELECT chunk, MIN(section) AS section, COUNT(*) AS n FROM segments WHERE book=? GROUP BY chunk ORDER BY chunk", (slug,)).fetchall()
-        (out / "sections" / f"{slug}.json").write_text(json.dumps([dict(r) for r in rows], ensure_ascii=False), encoding="utf-8")
+        (out / "sections" / f"{slug}.json").write_text(json.dumps([dict(r, title=titles.get(r["section"], r["section"])) for r in rows], ensure_ascii=False), encoding="utf-8")
     # 구절 저장 + 역색인
     post = defaultdict(list)
     ranges = []          # (lo, hi, file)

@@ -1,5 +1,5 @@
 /* 사주고전 아카이브 v3 — 읽기(카테고리·주제·시대) + 검색. 서버 없음: idx 샤드 · segs 파일 · sections 를 fetch. */
-let META = {}, BOOKS = {}, TERMS = {}, SYN = [], NORM = { s2t: {}, variants: {} }, MANIFEST = null;
+let META = {}, BOOKS = {}, TERMS = {}, SYN = [], NORM = { s2t: {}, variants: {} }, MANIFEST = null, TITLES = {};
 const shardCache = new Map(), segCache = new Map(), secCache = new Map();
 const state = { q: "", field: "", era: "", book: "", topic: "", cands: [], total: 0, shown: 0, took: 0, plan: "", mode: localStorage.getItem("mode") || "both", fsize: +(localStorage.getItem("fsize") || 0) };
 const $ = id => document.getElementById(id);
@@ -32,6 +32,8 @@ function bookBySlug(slug) { for (const v of Object.values(BOOKS)) { const b = v.
 function bookOfId(id) { const f = fileFor(id); return f ? bookBySlug(f[3]) : null; }
 async function loadSections(slug) { if (!secCache.has(slug)) secCache.set(slug, await getJSON(`sections/${slug}.json`)); return secCache.get(slug); }
 function topicLabel(id) { const t = (META.topics || []).find(x => x.id === id); return t ? t.label : id; }
+function secTitle(sec, entry) { return (entry && entry.title) || TITLES[sec] || sec; }   // 한글 뜻(한자) 제목
+function authorOf(b) { return b.author_ko || b.author || ""; }
 function eraRank(era) { const k = (era || "").split("·")[0].replace("민국", ""); return Math.max(0, ERA_ORDER.indexOf(k)); }
 function sortBooks(bs) { return bs.slice().sort((a, b) => eraRank(a.era) - eraRank(b.era) || (a.year || "").localeCompare(b.year || "")); }
 function allBooks() { return Object.values(BOOKS).flat(); }
@@ -91,9 +93,9 @@ function bookInfoHtml(b, compact) {
 async function toggleSec(btn, id, slug, chunk, seg) {
   const old = $("x" + id); if (old) { old.remove(); btn.textContent = "절 펼쳐보기 ▾"; return; }
   btn.textContent = "불러오는 중…";
-  const b = bookBySlug(slug); const segs = await chunkSegs(slug, chunk); const secs = await loadSections(slug); const sec = (secs.find(x => x.chunk === chunk) || {}).section || "?";
+  const b = bookBySlug(slug); const segs = await chunkSegs(slug, chunk); const secs = await loadSections(slug); const secE = secs.find(x => x.chunk === chunk) || {}; const sec = secE.section || "?"; const secT = secTitle(sec, secE);
   const div = document.createElement("div"); div.id = "x" + id; div.className = "expand";
-  div.innerHTML = `<div class="xhead"><b>${esc(sec)}</b> <span class="hint">${segs.length}구절 · ${esc(b.book_ko)}</span> <a href="#sec/${slug}/${chunk}/p${seg}" style="margin-left:auto">읽기 화면으로 ≫</a></div>` + segs.map(s => pairHtml(s, b, sec, null)).join("");
+  div.innerHTML = `<div class="xhead"><b>${esc(secT)}</b> <span class="hint">${segs.length}구절 · ${esc(b.book_ko)}</span> <a href="#sec/${slug}/${chunk}/p${seg}" style="margin-left:auto">읽기 화면으로 ≫</a></div>` + segs.map(s => pairHtml(s, b, secT, null)).join("");
   btn.closest(".res").after(div); btn.textContent = "절 접기 ▴";
   const f = $("s" + seg); if (f) { f.style.outline = "2px solid var(--accent)"; f.scrollIntoView({ block: "center", behavior: "smooth" }); }
 }
@@ -118,32 +120,32 @@ async function renderField(field) {
   setTab("field/" + field); $("filters").style.display = "none"; window.scrollTo(0, 0);
   const books = sortBooks(BOOKS[FIELD_KO[field]] || []);
   $("view").innerHTML = crumb([{ t: "홈", href: "#home" }, { t: FIELD_KO[field] }]) + `<div class="pagehead"><h2>${esc(FIELD_KO[field])} <small>${books.length}권 · ${books.reduce((a, b) => a + b.segments, 0).toLocaleString()}구절</small></h2><div class="m">시대순. 책을 누르면 절 목록 → 원문과 해석을 읽을 수 있습니다.</div></div>` +
-    books.map(b => `<div class="book" onclick="location.hash='#book/${b.slug}'"><div class="t"><span class="badge era">${esc(b.era || "")}</span>${esc(b.book_ko)}<small>${esc(b.book_hanja)}</small> <span class="stars" title="중요도(시대적 배경·현대 사주 영향력 기준)">${stars(b.importance || 0)}</span></div><div class="m">${esc(b.year || "")} · ${esc(b.author || "")} · ${b.segments.toLocaleString()}구절 · ${b.chunks}절</div><div class="m">${(b.focus || []).map(x => `<span class="badge focus">${esc(x)}</span>`).join("")}</div><div class="e hint">출처: ${esc(b.edition || "")}</div></div>`).join("");
+    books.map(b => `<div class="book" onclick="location.hash='#book/${b.slug}'"><div class="t"><span class="badge era">${esc(b.era || "")}</span>${esc(b.book_ko)}<small>${esc(b.book_hanja)}</small> <span class="stars" title="중요도(시대적 배경·현대 사주 영향력 기준)">${stars(b.importance || 0)}</span></div><div class="m">${esc(b.year || "")} · ${esc(authorOf(b))} · ${b.segments.toLocaleString()}구절 · ${b.chunks}절</div><div class="m">${(b.focus || []).map(x => `<span class="badge focus">${esc(x)}</span>`).join("")}</div><div class="e hint">출처: ${esc(b.edition || "")}</div></div>`).join("");
 }
 async function renderBook(slug) {
   const b = bookBySlug(slug); if (!b) return renderHome();
   setTab("field/" + b.field); $("filters").style.display = "none"; window.scrollTo(0, 0);
   const secs = await loadSections(slug);
   $("view").innerHTML = crumb([{ t: "홈", href: "#home" }, { t: b.field_ko, href: "#field/" + b.field }, { t: b.book_ko }]) +
-    `<div class="pagehead"><h2><span class="stars big" title="중요도(시대적 배경·현대 사주 영향력 기준)">${stars(b.importance || 0)}</span>${esc(b.book_ko)} <small>${esc(b.book_hanja)}</small></h2><div class="m">${esc(b.year || "")} · ${esc(b.author || "")} · ${b.chunks}절 · ${b.segments.toLocaleString()}구절</div><div class="e hint">출처(원문): ${esc(b.edition || "")} · 번역: GLM 초안 + 사람 검수(진행)</div></div>
+    `<div class="pagehead"><h2><span class="stars big" title="중요도(시대적 배경·현대 사주 영향력 기준)">${stars(b.importance || 0)}</span>${esc(b.book_ko)} <small>${esc(b.book_hanja)}</small></h2><div class="m">${esc(b.year || "")} · ${esc(authorOf(b))} · ${b.chunks}절 · ${b.segments.toLocaleString()}구절</div><div class="e hint">출처(원문): ${esc(b.edition || "")} · 번역: GLM 초안 + 사람 검수(진행)</div></div>
      ${bookInfoHtml(b, false)}
-     <div class="seclist">${secs.map(s => `<div class="secitem" onclick="location.hash='#sec/${slug}/${s.chunk}'">${esc(s.section)}<span class="n">${s.n}구절</span></div>`).join("")}</div>`;
+     <div class="seclist">${secs.map(s => `<div class="secitem" onclick="location.hash='#sec/${slug}/${s.chunk}'">${esc(secTitle(s.section, s))}<span class="n">${s.n}구절</span></div>`).join("")}</div>`;
 }
 async function renderSection(slug, chunk, focusSeg) {
   const b = bookBySlug(slug); if (!b) return renderHome();
   setTab("field/" + b.field); $("filters").style.display = "none";
-  const secs = await loadSections(slug); const idx = secs.findIndex(s => s.chunk === chunk); const sec = secs[idx] || { section: "?" };
+  const secs = await loadSections(slug); const idx = secs.findIndex(s => s.chunk === chunk);  const sec = secs[idx] || { section: "?" }; const secT = secTitle(sec.section, sec);
   const segs = await chunkSegs(slug, chunk);
   const prev = secs[idx - 1], next = secs[idx + 1];
-  $("view").innerHTML = crumb([{ t: "홈", href: "#home" }, { t: b.field_ko, href: "#field/" + b.field }, { t: b.book_ko, href: "#book/" + slug }, { t: sec.section }]) +
-    `<div class="pagehead"><h2><span class="stars big" title="중요도(시대적 배경·현대 사주 영향력 기준)">${stars(b.importance || 0)}</span> ${esc(sec.section)} <small>${esc(b.book_ko)} · 청크 ${chunk} · ${segs.length}구절</small></h2><div class="m">${esc(b.book_hanja)} · <span class="badge era">${esc(b.era || "")}</span>${esc(b.year || "")} · ${esc(b.author || "")}</div></div>
+  $("view").innerHTML = crumb([{ t: "홈", href: "#home" }, { t: b.field_ko, href: "#field/" + b.field }, { t: b.book_ko, href: "#book/" + slug }, { t: secT }]) +
+    `<div class="pagehead"><h2><span class="stars big" title="중요도(시대적 배경·현대 사주 영향력 기준)">${stars(b.importance || 0)}</span> ${esc(secT)} <small>${esc(b.book_ko)} · 청크 ${chunk} · ${segs.length}구절</small></h2><div class="m">${esc(b.book_hanja)} · <span class="badge era">${esc(b.era || "")}</span>${esc(b.year || "")} · ${esc(authorOf(b))}</div></div>
      ${bookInfoHtml(b, false)}
      <div class="readbar"><button data-m="both" class="${state.mode === "both" ? "on" : ""}" onclick="setMode('both')">원문+해석</button><button data-m="src" class="${state.mode === "src" ? "on" : ""}" onclick="setMode('src')">원문만</button><button data-m="trans" class="${state.mode === "trans" ? "on" : ""}" onclick="setMode('trans')">해석만</button>
        <span style="margin-left:auto" class="hint">글자 크기</span><button onclick="fsize(-1)">A−</button><button onclick="fsize(0)">A</button><button onclick="fsize(1)">A＋</button>
        <button onclick="copyLink()">구절 링크 복사</button></div>
-     <div class="read" id="read">${segs.map(s => pairHtml(s, b, sec.section, null)).join("")}</div>
-     <div class="source">출처: 《${esc(b.book_hanja)}》 ${esc(b.book_ko)} · ${esc(b.edition || "")} · 절 「${esc(sec.section)}」 · 청크 ${chunk}${b.year ? " · " + esc(b.year) : ""}${b.author ? " · " + esc(b.author) : ""}<br>원문은 퍼블릭 도메인 고전이며 해석은 AI(GLM) 초안을 사람이 검수한 것입니다(검수 진행 중). 틀린 곳은 각 구절의 "오류 제보"로 알려 주세요. · <a href="https://github.com/${META.repo || "WSuhyang/saju-classics-search"}">저장소</a></div>
-     <div class="readbar">${prev ? `<button onclick="location.hash='#sec/${slug}/${prev.chunk}'">← 이전 절 (${esc(prev.section)})</button>` : ""}${next ? `<button style="margin-left:auto" onclick="location.hash='#sec/${slug}/${next.chunk}'">다음 절 (${esc(next.section)}) →</button>` : ""}</div>`;
+     <div class="read" id="read">${segs.map(s => pairHtml(s, b, secT, null)).join("")}</div>
+     <div class="source">출처: 《${esc(b.book_hanja)}》 ${esc(b.book_ko)} · ${esc(b.edition || "")} · 절 「${esc(secT)}」 · 청크 ${chunk}${b.year ? " · " + esc(b.year) : ""}${authorOf(b) ? " · " + esc(authorOf(b)) : ""}<br>원문은 퍼블릭 도메인 고전이며 해석은 AI(GLM) 초안을 사람이 검수한 것입니다(검수 진행 중). 틀린 곳은 각 구절의 "오류 제보"로 알려 주세요. · <a href="https://github.com/${META.repo || "WSuhyang/saju-classics-search"}">저장소</a></div>
+     <div class="readbar">${prev ? `<button onclick="location.hash='#sec/${slug}/${prev.chunk}'">← 이전 절 (${esc(secTitle(prev.section, prev))})</button>` : ""}${next ? `<button style="margin-left:auto" onclick="location.hash='#sec/${slug}/${next.chunk}'">다음 절 (${esc(secTitle(next.section, next))}) →</button>` : ""}</div>`;
   window.scrollTo(0, 0);
   if (focusSeg) { const el = $("s" + focusSeg); if (el) { el.style.outline = "2px solid var(--accent)"; el.scrollIntoView({ block: "center" }); } }
 }
@@ -165,7 +167,7 @@ async function renderTopic(id) {
     for (const i of part) { const s = segs.get(i); if (!s) continue; const b = bookOfId(i); const key = b.era || "기타"; if (!groups.has(key)) groups.set(key, new Map()); const g = groups.get(key); if (!g.has(b.slug)) g.set(b.slug, { b, items: [] }); g.get(b.slug).items.push(s); }
     let h = "";
     for (const [era, g] of groups) { h += `<div class="group"><h3><span class="badge era">${esc(era)}</span> <small>${[...g.values()].map(x => esc(x.b.book_ko) + " " + x.items.length).join(" · ")}</small></h3>`;
-      for (const { b, items } of g.values()) { const secs = await loadSections(b.slug); for (const s of items) { const sec = (secs.find(x => x.chunk === s[1]) || {}).section || "?"; h += `<div class="res"><div class="top"><b>${esc(b.book_ko)}</b> <span style="opacity:.7">${esc(b.book_hanja)}</span><span>· ${esc(sec)} · ${s[1]}/${s[2]}</span></div><div class="src">${esc(s[4])}</div><div class="trans">${esc(s[5])}</div>${s[6] ? `<div class="note">주석: ${esc(s[6])}</div>` : ""}<div class="acts"><a href="#sec/${b.slug}/${s[1]}/p${s[2]}">읽기 화면 ≫</a><a href="javascript:void 0" onclick="toggleSec(this,${i},'${b.slug}',${s[1]},${s[0]})">절 펼쳐보기 ▾</a>${mailLink(b, sec, s)}</div></div>`; } }
+      for (const { b, items } of g.values()) { const secs = await loadSections(b.slug); for (const s of items) { const secE = secs.find(x => x.chunk === s[1]) || {}; const sec = secE.section || "?"; const secT = secTitle(sec, secE); h += `<div class="res"><div class="top"><b>${esc(b.book_ko)}</b> <span style="opacity:.7">${esc(b.book_hanja)}</span><span>· ${esc(secT)} · ${s[1]}/${s[2]}</span></div><div class="src">${esc(s[4])}</div><div class="trans">${esc(s[5])}</div>${s[6] ? `<div class="note">주석: ${esc(s[6])}</div>` : ""}<div class="acts"><a href="#sec/${b.slug}/${s[1]}/p${s[2]}">읽기 화면 ≫</a><a href="javascript:void 0" onclick="toggleSec(this,${i},'${b.slug}',${s[1]},${s[0]})">절 펼쳐보기 ▾</a>${mailLink(b, sec, s)}</div></div>`; } }
       h += "</div>"; }
     const old = $("tmore"); if (old) old.remove();
     $("tlist").insertAdjacentHTML("beforeend", h + (shown < ids.length ? `<button class="more" id="tmore" onclick="tMore()">더 보기 (${(ids.length - shown).toLocaleString()}구절 남음)</button>` : ""));
@@ -191,7 +193,7 @@ async function renderEra(era) {
   setTab("eras"); $("filters").style.display = "none"; window.scrollTo(0, 0);
   const books = sortBooks(allBooks()).filter(b => b.era === era);
   $("view").innerHTML = crumb([{ t: "홈", href: "#home" }, { t: "시대", href: "#eras" }, { t: era }]) + `<div class="pagehead"><h2><span class="badge era">${esc(era)}</span> 시대의 책 <small>${books.length}권</small></h2></div>` +
-    books.map(b => `<div class="book" onclick="location.hash='#book/${b.slug}'"><div class="t">${esc(b.book_ko)}<small>${esc(b.book_hanja)}</small></div><div class="m">${esc(b.year || "")} · ${esc(b.author || "")} · ${b.segments.toLocaleString()}구절</div><div class="e hint">출처: ${esc(b.edition || "")}</div></div>`).join("");
+    books.map(b => `<div class="book" onclick="location.hash='#book/${b.slug}'"><div class="t">${esc(b.book_ko)}<small>${esc(b.book_hanja)}</small></div><div class="m">${esc(b.year || "")} · ${esc(authorOf(b))} · ${b.segments.toLocaleString()}구절</div><div class="e hint">출처: ${esc(b.edition || "")}</div></div>`).join("");
 }
 async function renderSearch() {
   setTab(""); $("filters").style.display = "flex";
@@ -208,8 +210,8 @@ async function renderSearch() {
 async function renderResultsPage(words) {
   const ids = state.cands.slice(state.shown, state.shown + 20); state.shown += ids.length;
   const segs = await segsFor(ids); let h = "";
-  for (const id of ids) { const s = segs.get(id); if (!s) continue; const b = bookOfId(id); const sec = ((await loadSections(b.slug)).find(x => x.chunk === s[1]) || {}).section || "?";
-    h += `<div class="res" id="r${id}"><div class="top"><span class="badge era">${esc(b.era || "")}</span><b>${esc(b.book_ko)}</b> <span style="opacity:.7">${esc(b.book_hanja)}</span><span>· ${esc(sec)} · ${s[1]}/${s[2]}</span>${s[3] !== "done" ? '<span class="badge warn">' + esc(s[3]) + '</span>' : ""}</div>
+  for (const id of ids) { const s = segs.get(id); if (!s) continue; const b = bookOfId(id); const secE = (await loadSections(b.slug)).find(x => x.chunk === s[1]) || {}; const sec = secE.section || "?"; const secT = secTitle(sec, secE);
+    h += `<div class="res" id="r${id}"><div class="top"><span class="badge era">${esc(b.era || "")}</span><b>${esc(b.book_ko)}</b> <span style="opacity:.7">${esc(b.book_hanja)}</span><span>· ${esc(secT)} · ${s[1]}/${s[2]}</span>${s[3] !== "done" ? '<span class="badge warn">' + esc(s[3]) + '</span>' : ""}</div>
       <div class="src">${hl(s[4], words)}</div><div class="trans">${hl(s[5], words)}</div>${s[6] ? `<div class="note">주석: ${esc(s[6])}</div>` : ""}<div class="tags">${topicChips(s[7], true)}</div>
       <div class="acts"><a href="#sec/${b.slug}/${s[1]}/p${s[2]}">읽기 화면 ≫</a><a href="javascript:void 0" onclick="toggleSec(this,${id},'${b.slug}',${s[1]},${s[0]})">절 펼쳐보기 ▾</a>${mailLink(b, sec, s)}</div><div class="hint" style="margin-top:2px">출처: ${esc(b.edition || "")}</div></div>`; }
   const old = $("moreBtn"); if (old) old.remove();
@@ -243,7 +245,7 @@ window.addEventListener("hashchange", route);
   const u = new URL(location.href);
   state.q = u.searchParams.get("q") || ""; state.field = u.searchParams.get("field") || ""; state.era = u.searchParams.get("era") || ""; state.book = u.searchParams.get("book") || ""; state.topic = u.searchParams.get("topic") || "";
   $("q").value = state.q;
-  [META, BOOKS, TERMS, SYN, NORM, MANIFEST] = await Promise.all([getJSON("meta.json"), getJSON("books.json"), getJSON("terms.json"), getJSON("syn.json").then(d => d.groups), getJSON("norm.json"), getJSON("segs/manifest.json")]);
+  [META, BOOKS, TERMS, SYN, NORM, MANIFEST, TITLES] = await Promise.all([getJSON("meta.json"), getJSON("books.json"), getJSON("terms.json"), getJSON("syn.json").then(d => d.groups), getJSON("norm.json"), getJSON("segs/manifest.json"), getJSON("titles.json").catch(() => ({}))]);
   $("subtitle").textContent = META.subtitle || ""; $("stat").textContent = `고전 ${META.books}권 · 구절 ${Number(META.segments || 0).toLocaleString()} · 색인 ${META.built || ""}`;
   $("footer").innerHTML = `원문: 퍼블릭 도메인 고전 ${META.books}권(위키문헌·四庫全書·규장각·대영도서관 스캔 등) · 해석: GLM 초안 + 사람 검수(진행) · 오류 제보 <a href="mailto:${esc(META.report_email)}">${esc(META.report_email)}</a> · 색인 갱신 ${esc(META.built || "")} · <a href="https://github.com/WSuhyang/saju-classics-search">GitHub</a>`;
   const fld = $("field"); for (const k of Object.keys(BOOKS)) { const o = document.createElement("option"); o.value = BOOKS[k][0].field; o.textContent = k; fld.appendChild(o); }
